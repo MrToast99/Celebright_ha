@@ -4,7 +4,7 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
-## [0.5.1] - Pending
+## [0.5.1] - 2026-11-29
 
 ### Fixed
 - **A Celebright server outage logged "Unexpected error fetching celebright data" with a traceback.** A server error (HTTP 500 and the like, for example when their database is unreachable) now counts as the cloud being unreachable: a short log line, entities unavailable until it recovers.
