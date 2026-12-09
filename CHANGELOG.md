@@ -4,6 +4,18 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.2] - 2026-12-9
+
+### Added
+- **Valentine's Day** on the Holidays tab: the Monday-Sunday week of February 14. If you made your own Valentine's Day holiday, remove it before switching this one on.
+
+### Changed
+- **Easter Monday now starts on Good Friday**, so Easter weekend is lit. It still ends on the Sunday after Easter Monday.
+- **Canadian Thanksgiving now starts on the Saturday** before the holiday, so the weekend is lit. It still ends on the Sunday after.
+- **A holiday's tile shows the dates its event really has** while that event is still to run.
+- **README** explains Celebright's new public API and why the integration still uses the app's connection.
+- **To update:** update, restart Home Assistant, refresh your browser once. An event that already exists keeps its dates until it has finished; to move it now, open the holiday and save it (its times are kept; scene and priority follow the tab). If you had added extra days before Easter or Thanksgiving to cover the weekend, set them back.
+
 ## [0.5.1] - 2026-11-29
 
 ### Fixed

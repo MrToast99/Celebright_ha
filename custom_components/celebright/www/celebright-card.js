@@ -19,7 +19,7 @@
  * events each controller has, then reads live state from Home Assistant.
  */
 
-const CARD_VERSION = "1.9.6";
+const CARD_VERSION = "1.9.7";
 
 const EN = {
   loading: "Loading…",
@@ -1312,7 +1312,7 @@ class CelebrightHolidaysCard extends HTMLElement {
     const nice = (x) => (x === "sunset" ? t("sunset") : x === "sunrise" ? t("sunrise") : x === "00:00" ? t("midnight") : x);
     const when = row.times && row.times.length === 2 ? ` · ${nice(row.times[0])} → ${nice(row.times[1])}` : "";
     const sub = row.enabled
-      ? `${t("holNext")}: ${spanText(row.next.start, row.next.end, lang)}${when}`
+      ? `${t("holNext")}: ${spanText((row.event || row.next).start, (row.event || row.next).end, lang)}${when}`
       : row.info;
     return `<div class="hol ${row.enabled ? "on" : ""}" role="button" tabindex="0" data-act="hol-open" data-id="${esc(row.id)}">
       <div class="hol-head"><div class="name" title="${esc(row.name)}">${esc(row.name)}</div>

@@ -2,7 +2,7 @@
 
 A custom [Home Assistant](https://www.home-assistant.io/) integration for **Celebright** permanent / architectural LED lighting (CLC-series controllers). Control your lights, pick saved scenes (with colour previews), manage the built-in schedule and your holidays, react to things like the aurora, and automate it all from Home Assistant, with a graphical page of its own in the sidebar.
 
-> **Status:** `0.5.1`, cloud-based. Tested against the `app.celebright.ca` backend and a CLC-03 controller.
+> **Status:** `0.5.2`, cloud-based. Tested against the `app.celebright.ca` backend and a CLC-03 controller.
 
 ![GitHub Downloads (all assets, latest release)](https://img.shields.io/github/downloads/MrToast99/Celebright_ha/latest/total)
 ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/MrToast99/Celebright_ha/total?label=downloads%40total)
@@ -86,7 +86,7 @@ Like the work? Help keep me Caffeinated!
 |---|---|
 | **Sidebar page** | A Celebright item in Home Assistant's sidebar with the tabs Control, Holidays, Rules and (on firmware 3.x) Playlists. On for new installs, one toggle in the options |
 | **Control** | Power, brightness, colours, scene tiles with **colour previews**, Resume schedule, and a schedule editor with a form to add, edit, delete and switch events |
-| **Holidays** | A tile per holiday (New Year, December, St. Patrick's, Easter Monday, Canada Day, Truth and Reconciliation, Thanksgiving, Halloween, Remembrance Day, and your own). Each is one event on the controller, updated to next year's dates by this integration (in Home Assistant), so moving holidays and windows around a date work reliably |
+| **Holidays** | A tile per holiday (New Year, December, Valentine's Day, St. Patrick's, Easter Monday, Canada Day, Truth and Reconciliation, Thanksgiving, Halloween, Remembrance Day, and your own). Each is one event on the controller, updated to next year's dates by this integration (in Home Assistant), so moving holidays and windows around a date work reliably |
 | **Rules** | Show a scene while something is true (aurora above a level, a switch, a sensor), with limits (after dark, dates, times, stop after N hours), a priority list and an **Aurora alert** starter |
 | **Playlists** | *Firmware 3.x.* Scenes in rotation: play a playlist with a time per scene, shuffle and an optional turn-off timer, or make, reorder and delete playlists. The tab appears only for a controller that supports them |
 | Automations card | For dashboards of your own: your blueprint automations in one place (switch, run, edit), with a warning if two holiday controllers compete. Not part of the sidebar page |
@@ -114,6 +114,8 @@ Home Assistant
 ```
 
 Newer controllers (firmware 3.x) use a newer MQTT protocol ("v3"); older ones use "v2". The integration detects which one each controller speaks. It is `cloud_polling` and needs an internet connection.
+
+**Celebright's public API.** Celebright now offers an official API with OAuth sign-in (no password), at [developer.celebright.com](https://developer.celebright.com). It covers firmware 3.x only, and only colour, brightness, saved scenes, device state and returning to the schedule. It has no schedules or events, playlists, patterns, zones or scene editing, so holidays, playlists, rules and scheduled events still need the connection above. Moving the basic controls to the official API is planned once it covers enough.
 
 **What runs where.** It matters when something goes offline:
 
@@ -191,7 +193,7 @@ For a controller named **House**:
 | `scene.house_<scene name>` | One per saved scene: activate it from automations, scripts, dashboards or voice. Listed on a separate "Scenes" sub-device, not the main device page. Appears and disappears as you add and delete scenes in the app |
 | `sensor.house_current_display` | Active scene, or "Off" |
 | `sensor.house_active_event` | Scheduled event playing now (`None` if none; `None` also while a manual scene is showing) |
-| `sensor.house_next_event_start` | When the next event starts (the controller's local time; unknown while a manual scene is showing) |
+| `sensor.house_next_event_start` | When the next event starts (the controller's local time). Often unknown on firmware 3.x: the controller only reports it when it starts right after the current event |
 | `sensor.house_active_source` | What drives the lights: `off`, `user_display`, `event`, ... (diagnostic) |
 | `switch.house_schedule_enabled` | Turn the built-in schedule on / off (firmware 2.x only) |
 | `binary_sensor.house_schedule` | Schedule on: the controller's flag, or "has scheduled events" on newer firmware |
@@ -220,11 +222,11 @@ New installs get a **Celebright** item in Home Assistant's sidebar, with nothing
 
 ## Holidays
 
-The sidebar page's **Holidays** tab (also `custom:celebright-holidays-card`) is a graphical way to light your holidays: a tile for each of New Year fireworks, December, St. Patrick's Day, Easter Monday, Canada Day, Truth and Reconciliation, Canadian Thanksgiving, Halloween and Remembrance Day. Pick a scene (with its colour preview), switch the tile on, and optionally add or remove days before and after. **Add a holiday** makes your own, from any start to end date (it may cross New Year).
+The sidebar page's **Holidays** tab (also `custom:celebright-holidays-card`) is a graphical way to light your holidays: a tile for each of New Year fireworks, December, Valentine's Day, St. Patrick's Day, Easter Monday, Canada Day, Truth and Reconciliation, Canadian Thanksgiving, Halloween and Remembrance Day. Pick a scene (with its colour preview), switch the tile on, and optionally add or remove days before and after. **Add a holiday** makes your own, from any start to end date (it may cross New Year).
 
 **How it works.** Each holiday is **one ordinary event on your controller**, named `Holiday: <name>`, that covers the *next* occurrence: nightly from sunset to sunrise, from the first night to the last. **The times are yours to change**: edit the event in the Celebright app (or the Control tab) and Home Assistant keeps them. When that window has passed, **this integration, running in your Home Assistant (not Celebright's cloud)**, updates the same event to next year's dates. It checks every half hour and whenever Home Assistant starts, so it only has to be running at some point after the holiday has passed. It never relies on the controller's yearly repeat rules, which can't express a moving holiday or a window that starts before the date and ends after it. Because the event lives on the controller, it keeps running if Home Assistant, your internet or Celebright's cloud is down; Home Assistant only has to be running at some point after each holiday to roll the dates forward. If it is off for the whole stretch until the next holiday, the event simply stays on the old dates and doesn't play until Home Assistant is back and has updated it.
 
-- **Week holidays** cover the Monday-Sunday week that contains the date (so Canadian Thanksgiving, the 2nd Monday of October, and Easter Monday follow the calendar by themselves). Halloween is Oct 25-31, December is the whole month, and New Year fireworks is midnight to 00:15 on Jan 1.
+- **Week holidays** cover the Monday-Sunday week that contains the date, so moving ones follow the calendar by themselves. Two start earlier to take in the weekend: Easter Monday on Good Friday, and Canadian Thanksgiving (2nd Monday of October) on the Saturday before. Halloween is Oct 25-31, December is the whole month, and New Year fireworks is midnight to 00:15 on Jan 1.
 - **Extra days** (up to 14 either way) widen the window, or narrow it with a negative number.
 - You'll also see the events in the Celebright app. **What you change there is kept** (times, scene, priority): Home Assistant only moves an event to next year's dates after it has finished, and changes nothing else about it. Saving the holiday on the tab applies its settings to the event again. Celebright only ever changes or deletes events it created (those named `Holiday: ...`); your own events are never touched.
 - **Don't run these together with the holiday lighting blueprint.** If that automation is on, the tab warns you and offers to turn it off. If you used it for the aurora alert, recreate that on the **Rules** tab.
@@ -660,13 +662,15 @@ logger:
 ## Limitations
 
 - **Cloud-only**: there is no local control path.
+- **Firmware:** 2.x and 3.x are supported. Older firmware (before 2.0) isn't supported. Holidays on 2.x are built to work but haven't been tried on that hardware.
 - **Newer (v3) controllers:** no schedule switch (the firmware has no such command; switch individual events with `celebright.set_event_enabled`), and scene create/delete isn't supported yet.
-- **Patterns:** advanced per-bulb patterns are started from **saved scenes**, not built from HA.
+- **Next event:** the **Next Event Start** sensor is often empty on firmware 3.x. The controller only reports the next event when it starts right after the current one (Celebright confirmed this), so it isn't a fault in Home Assistant.
+- **Patterns:** Home Assistant can't play or build a pattern, or choose its palette and speed. Patterns come from **saved scenes** made in the Celebright app.
 - **Colour previews** show a scene's colours, not a pattern's motion or speed. Zoned scenes preview their first zone.
 - **Holidays and rules** are set on the Celebright page or cards; they are not yet exposed as entities or services. **Rules** need Home Assistant running. Easter Monday and other moving dates are calculated for the next occurrence, so a holiday only exists on the controller for one occurrence at a time.
-- **Playlists** (firmware 3.x) can be played, made, edited, deleted and used in scheduled events and holidays. Home Assistant can't tell which playlist is playing, only the scene on now. Reading, saving, playing and deleting playlists are checked on a real controller; a playlist event saves and plays on a real controller. **Not yet checked:** a holiday that plays a playlist, and the exact meaning of **Once per event** (assumed from its name).
+- **Playlists** (firmware 3.x) can be played, made, edited, deleted and used in scheduled events and holidays. Home Assistant can't tell which playlist is playing, only the scene on now. Reading, saving, playing and deleting playlists are checked on a real controller; a playlist event saves and plays on a real controller. **Not yet checked:** a holiday that plays a playlist, shuffle and the turn-off timer on their own, and the exact meaning of **Once per event** (assumed from its name).
 - **Sleep timer on its own, zones and scene editing** from the Celebright app are not available yet.
-- **Unofficial:** not affiliated with or endorsed by Celebright; built from the app's own network traffic, so the cloud API may change without notice.
+- **Unofficial:** not affiliated with or endorsed by Celebright; built from the app's own network traffic, so the cloud API may change without notice. The official public API doesn't yet cover what this integration does (see *How it works*).
 
 ---
 

@@ -8,7 +8,7 @@ nothing else about it is changed (see holiday_manager.py). The controller then o
 a plain dated event.
 
 A holiday's window is one of:
-  week   the Monday-Sunday week containing the holiday's date
+  week   the Monday-Sunday week containing the holiday's date (`lead` opens it earlier)
   range  a fixed start and end date (may cross New Year)
   day    the single date
 each widened (or, with negative numbers, narrowed) by `before` / `after` days.
@@ -42,17 +42,21 @@ class Holiday:
     overnight: bool = True         # each night ends on the next date
     info: str = ""
     custom: bool = False
+    lead: int = 0                  # nights added before the usual first night (a holiday weekend)
 
 
 CATALOG: tuple[Holiday, ...] = (
     Holiday("new_year", "New Year fireworks", "day", ("fixed", 1, 1), priority=4,
             times=("00:00", "00:15"), overnight=False, info="Jan 1, midnight to 00:15"),
     Holiday("december", "December", "range", ("fixed", 12, 1), ("fixed", 12, 31), info="Dec 1 – 31"),
+    Holiday("valentines", "Valentine's Day", "week", ("fixed", 2, 14), info="The week of Feb 14"),
     Holiday("st_patricks", "St. Patrick's Day", "week", ("fixed", 3, 17), info="The week of Mar 17"),
-    Holiday("easter", "Easter Monday", "week", ("easter", 1), info="The week of Easter Monday"),
+    Holiday("easter", "Easter Monday", "week", ("easter", 1), lead=3,
+            info="Good Friday to the Sunday after Easter Monday"),
     Holiday("canada_day", "Canada Day", "week", ("fixed", 7, 1), info="The week of Jul 1"),
     Holiday("truth_reconciliation", "Truth and Reconciliation", "week", ("fixed", 9, 30), info="The week of Sep 30"),
-    Holiday("thanksgiving", "Canadian Thanksgiving", "week", ("nth", 10, 0, 2), info="The week of the 2nd Monday of October"),
+    Holiday("thanksgiving", "Canadian Thanksgiving", "week", ("nth", 10, 0, 2), lead=2,
+            info="The Saturday before the 2nd Monday of October to the Sunday after it"),
     Holiday("halloween", "Halloween", "range", ("fixed", 10, 25), ("fixed", 10, 31), info="Oct 25 – 31"),
     Holiday("remembrance", "Remembrance Day", "week", ("fixed", 11, 11), info="The week of Nov 11"),
 )
@@ -103,7 +107,7 @@ def window(holiday: Holiday, year: int, before: int = 0, after: int = 0) -> tupl
         start = first
     else:
         start = end = first
-    start, end = start - timedelta(days=before), end + timedelta(days=after)
+    start, end = start - timedelta(days=holiday.lead + before), end + timedelta(days=after)
     if end < start:  # narrowed past nothing: keep one night
         end = start
     return start, end

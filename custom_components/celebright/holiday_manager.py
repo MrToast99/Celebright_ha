@@ -97,13 +97,17 @@ class HolidayManager:
             st = dev["holidays"].get(holiday.id, {})
             before, after = hol.clamp_adjust(st.get("before")), hol.clamp_adjust(st.get("after"))
             start, end = hol.next_window(holiday, today, before, after)
+            form = self._shown_form(device_id, holiday, dev)
+            until = (form or {}).get("repeat_until")
             row = {
                 "id": holiday.id, "name": holiday.name, "info": holiday.info, "custom": holiday.custom,
                 "scene": st.get("scene"), "playlist": st.get("playlist"),
                 "seconds": st.get("seconds") or 30, "shuffle": bool(st.get("shuffle")),
-                "times": self._times_shown(device_id, holiday, dev),
+                "times": self._times_shown(holiday, form),
                 "enabled": bool(st.get("enabled")), "before": before, "after": after,
-                "next": {"start": start.isoformat(), "end": end.isoformat()},
+                "next": {"start": start.isoformat(), "end": end.isoformat()},   # what saving would set
+                # The dates the controller's event has, while it is still to run (None otherwise).
+                "event": {"start": form["start_date"], "end": until} if until and until >= today.isoformat() else None,
                 "status": self._status.get((device_id, holiday.id)) or {"state": "off" if not st.get("enabled") else "pending", "message": ""},
             }
             if holiday.custom:
@@ -236,14 +240,20 @@ class HolidayManager:
             nights = None
         return current, nights if nights in (0, 1) else None
 
-    def _times_shown(self, device_id: str, holiday: hol.Holiday, dev: dict[str, Any]) -> list[str]:
-        """The start and end the card shows: those of the event on the controller, else the default."""
+    def _shown_form(self, device_id: str, holiday: hol.Holiday, dev: dict[str, Any]) -> dict[str, Any] | None:
+        """The dates and times of a switched-on holiday's event on the controller, if it has one."""
+        if not dev["holidays"].get(holiday.id, {}).get("enabled"):
+            return None
         try:
             coord, _ = self._find(device_id)
-            existing = self._event_for(coord, device_id, holiday, dev["managed"].get(holiday.id)) if dev["holidays"].get(holiday.id, {}).get("enabled") else None
         except HomeAssistantError:
-            existing = None
-        form = event_form(existing.raw, _local_date) if existing is not None else None
+            return None
+        existing = self._event_for(coord, device_id, holiday, dev["managed"].get(holiday.id))
+        return event_form(existing.raw, _local_date) if existing is not None else None
+
+    @staticmethod
+    def _times_shown(holiday: hol.Holiday, form: dict[str, Any] | None) -> list[str]:
+        """The start and end the card shows: those of the event on the controller, else the default."""
         if form and form.get("start_time") and form.get("end_time"):
             return [form["start_time"], form["end_time"]]
         return [*holiday.times]
